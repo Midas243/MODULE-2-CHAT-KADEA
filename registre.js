@@ -1,61 +1,49 @@
 const BASE_URL = "https://kadea-chat-api.onrender.com";
+const WORKSPACE_ID = "wksp_bb4079e2526dd5757deaf74e5e1055dc";
 
-const formulaire = document.getElementById("formulaire");
+// On attend que le DOM soit chargé
+document.addEventListener("DOMContentLoaded", () => {
+    const formulaire = document.getElementById("formulaire");
 
-formulaire.addEventListener("submit", async (e) => {
-    e.preventDefault();
+    // On vérifie si le formulaire existe bien sur CETTE page
+    if (formulaire) {
+        formulaire.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            console.log("Formulaire soumis !");
 
-    const fullName = document.getElementById("nom").value.trim();
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("mdp").value.trim();
+            const fullName = document.getElementById("nom").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("mdp").value;
+            const confirmPassword = document.getElementById("mdp-confirm").value;
 
-    if (!fullName || !email || !password) {
-        alert("Veuillez remplir tous les champs.");
-        return;
-    }
+            if (password !== confirmPassword) {
+                alert("Les mots de passe ne correspondent pas.");
+                return;
+            }
 
-    try {
-        const response = await fetch(`${BASE_URL}/auth/register`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "x-api-key": "wksp_9cab4ac763eaaac8a7adfab926f41f35"
-            },
-            body: JSON.stringify({
-                fullName,
-                email,
-                password
-            })
+            try {
+                const response = await fetch(`${BASE_URL}/auth/register`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "x-api-key": WORKSPACE_ID
+                    },
+                    body: JSON.stringify({ fullName, email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert("Inscription réussie !");
+                    window.location.assign("connexion.html");
+                } else {
+                    alert("Erreur : " + (data.message || "Impossible de s'inscrire"));
+                }
+            } catch (error) {
+                alert("Erreur réseau.");
+            }
         });
-
-        const data = await response.json();
-
-        console.log("Réponse API :", data);
-
-        // Vérifie que la requête HTTP est OK ET que l'API indique un succès
-        if (response.ok && data.success === true) {
-
-            alert("Inscription réussie !");
-
-            console.log("Redirection vers connexion.html...");
-
-            // Petite attente pour laisser l'alerte se fermer
-            setTimeout(() => {
-                window.location.replace("connexion.html");
-            }, 200);
-
-            return;
-        }
-
-        // Gestion des erreurs
-        if (data.errors) {
-            console.table(data.errors);
-        }
-
-        alert(data.message || "Erreur lors de l'inscription.");
-
-    } catch (error) {
-        console.error("Erreur :", error);
-        alert("Erreur réseau.");
+    } else {
+        console.warn("Attention : L'élément #formulaire n'a pas été trouvé sur cette page.");
     }
 });
