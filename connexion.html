@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Connexion - Kadea Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 h-screen flex items-center justify-center font-sans">
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-200">
+        <h2 class="text-2xl font-bold mb-6 text-center text-blue-600">Se connecter</h2>
+        <form id="form-login" class="space-y-4">
+            <div>
+                <label class="block text-sm font-semibold mb-1">Email</label>
+                <input type="email" id="email" required class="w-full border p-3 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold mb-1">Mot de passe</label>
+                <input type="password" id="password" required class="w-full border p-3 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <p id="error-msg" class="text-red-500 text-xs hidden"></p>
+            <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition">Entrer dans le chat</button>
+        </form>
+
+         <p class="text-center text-sm text-gray-500 mt-6">
+      Vous n'avez pas encore un compte ? 
+      <a href="inscription.html" class="text-indigo-600 font-medium hover:underline">
+        Inscription
+      </a>
+
+      
+         <p class="text-center text-sm text-gray-500 mt-6">
+      <a href="recuperation.html" class="text-indigo-600 font-medium hover:underline">
+        mot de passe oublié ?
+      </a>
+    </div>
+
+    <script>
+        const API_BASE_URL = "https://kadea-chat-api.onrender.com";
+        const WORKSPACE_KEY = "wksp_9cab4ac763eaaac8a7adfab926f41f35";
+
+        document.getElementById('form-login').onsubmit = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errorMsg = document.getElementById('error-msg');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "x-api-key": WORKSPACE_KEY },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // ON SAUVEGARDE LE TOKEN
+                    localStorage.setItem('chat_token', data.token); 
+                    // REDIRECTION VERS LE CHAT
+                    window.location.href = "index.html"; 
+                } else {
+                    errorMsg.innerText = data.message || "Identifiants incorrects";
+                    errorMsg.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorMsg.innerText = "Erreur de connexion au serveur";
+                errorMsg.classList.remove('hidden');
+            }
+        };
+    </script>
+</body>
+</html>
