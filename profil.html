@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kadea Chat - Mon Profil</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = { 
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { darkBg: '#0f172a', darkSidebar: '#1e293b' }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-icon { color: #94a3b8; font-size: 1.25rem; transition: 0.3s; }
+        .sidebar-icon:hover { color: #4f46e5; }
+        .sidebar-active { color: #4f46e5; border-right: 3px solid #4f46e5; width: 100%; text-align: center; }
+        .card { background: white; border-radius: 16px; border: 1px solid #e2e8f0; }
+        .dark .card { background: #1e293b; border-color: #334155; }
+        
+        /* Animation pour les modales */
+        #edit-modal, #password-modal { transition: opacity 0.3s ease; }
+        .modal-content { transition: transform 0.3s ease; }
+
+        /* Feedback d'erreur dans les formulaires */
+        .field-error {
+            color: #ef4444;
+            font-size: 11px;
+            margin-top: 4px;
+            display: none;
+        }
+        .input-error {
+            border-color: #ef4444 !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-darkBg text-gray-900 dark:text-gray-100 h-screen flex flex-col md:flex-row overflow-hidden transition-colors duration-300">
+
+    <!-- NAVIGATION -->
+    <nav class="order-last md:order-first w-full h-16 md:w-20 md:h-full bg-white dark:bg-darkSidebar border-t md:border-r border-gray-200 dark:border-gray-800 flex md:flex-col items-center justify-around md:justify-between py-4 z-50">
+        <div class="flex md:flex-col gap-6 items-center w-full">
+            <div class="hidden md:flex w-12 h-12 bg-indigo-600 rounded-2xl items-center justify-center mb-4 mx-auto shadow-lg shadow-indigo-200">
+                <span class="text-white font-bold">K</span>
+            </div>
+            <a href="index.html" class="sidebar-icon"><i class="fa-solid fa-message"></i></a>
+            <a href="profil.html" class="sidebar-active py-2"><i class="fa-solid fa-user"></i></a>
+            <a href="archive.html" class="sidebar-icon"><i class="fa-solid fa-clock-rotate-left"></i></a>
+        </div>
+        <div class="flex md:flex-col gap-6 items-center">
+            <button id="theme-toggle" class="w-10 h-10 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition text-gray-500">
+                <i id="theme-icon" class="fa-solid fa-moon"></i>
+            </button>
+            <button onclick="logout()" class="text-red-400 hover:text-red-600 transition text-xl">
+                <i class="fa-solid fa-power-off"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- CONTENU DU PROFIL -->
+    <main class="flex-1 overflow-y-auto bg-slate-50 dark:bg-darkBg p-6 md:p-12">
+        <div class="max-w-4xl mx-auto flex flex-col items-center">
+            
+            <!-- Header Profil -->
+            <div class="relative group">
+                <img id="profile-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 150'%3E%3Crect width='150' height='150' fill='%23e2e8f0'/%3E%3Ccircle cx='75' cy='58' r='30' fill='%2394a3b8'/%3E%3Cellipse cx='75' cy='150' rx='55' ry='55' fill='%2394a3b8'/%3E%3C/svg%3E" onerror="this.onerror=null; this.src=DEFAULT_AVATAR;" class="w-32 h-32 rounded-full object-cover border-4 border-white dark:border-gray-800 shadow-xl">
+                <div class="absolute bottom-1 right-1 w-6 h-6 bg-green-500 border-4 border-slate-50 dark:border-darkBg rounded-full"></div>
+            </div>
+            
+            <h2 id="profile-name" class="text-3xl font-bold mt-6 dark:text-white text-gray-800">Chargement...</h2>
+            <p id="profile-email" class="text-gray-500 dark:text-gray-400">email@exemple.com</p>
+            
+            <div class="mt-4 px-4 py-1.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 text-xs rounded-full font-bold flex items-center gap-2">
+                <i class="fa-solid fa-circle-check"></i> Membre depuis <span id="profile-date">...</span>
+            </div>
+
+            <!-- Grille d'infos -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-12 w-full">
+                
+                <!-- Account Details -->
+                <div class="card p-8 relative overflow-hidden group">
+                    <i class="fa-solid fa-address-card absolute -right-4 -top-4 text-8xl text-gray-100 dark:text-gray-800/50 group-hover:scale-110 transition-transform"></i>
+                    <div class="relative">
+                        <h3 class="font-bold text-gray-700 dark:text-gray-200 mb-6 flex items-center gap-2">
+                            <i class="fa-solid fa-user-gear text-indigo-500"></i> Détails du compte
+                        </h3>
+                        <div class="space-y-6">
+                            <div>
+                                <p class="text-[10px] uppercase text-gray-400 font-bold tracking-widest">Nom d'utilisateur</p>
+                                <p id="detail-username" class="font-semibold text-gray-800 dark:text-white">---</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] uppercase text-gray-400 font-bold tracking-widest">Téléphone</p>
+                                <p class="font-semibold text-gray-800 dark:text-white">+243 812 345 678</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] uppercase text-gray-400 font-bold tracking-widest">Langue</p>
+                                <p class="font-semibold text-gray-800 dark:text-white">Français (RDC)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Privacy & Security -->
+                <div class="card p-8 relative overflow-hidden group">
+                    <i class="fa-solid fa-shield-halved absolute -right-4 -top-4 text-8xl text-gray-100 dark:text-gray-800/50 group-hover:scale-110 transition-transform"></i>
+                    <div class="relative">
+                        <h3 class="font-bold text-gray-700 dark:text-gray-200 mb-6 flex items-center gap-2">
+                            <i class="fa-solid fa-lock text-indigo-500"></i> Sécurité
+                        </h3>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center p-3 hover:bg-gray-50 dark:hover:bg-gray-800/50 rounded-xl transition cursor-pointer">
+                                <span class="text-sm font-medium"><i class="fa-solid fa-shield-virus mr-3 text-gray-400"></i> Double Auth</span>
+                                <span class="bg-green-100 text-green-600 px-2 py-0.5 rounded text-[10px] font-bold">ACTIF</span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 hover:bg-gray-50 dark:hover:bg-gray-800/50 rounded-xl transition cursor-pointer">
+                                <span class="text-sm font-medium"><i class="fa-solid fa-laptop-code mr-3 text-gray-400"></i> Sessions Actives</span>
+                                <i class="fa-solid fa-chevron-right text-xs text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Boutons d'action -->
+            <div class="mt-12 flex flex-col gap-4 w-full max-w-md">
+                <button onclick="openEditModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white py-4 rounded-2xl font-bold shadow-lg shadow-indigo-200 dark:shadow-none transition transform active:scale-95 flex items-center justify-center gap-3">
+                    <i class="fa-solid fa-user-pen"></i> Modifier le profil
+                </button>
+                <button onclick="openPasswordModal()" class="bg-white dark:bg-darkSidebar border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 py-4 rounded-2xl font-bold hover:bg-gray-50 dark:hover:bg-gray-800 transition transform active:scale-95 flex items-center justify-center gap-3">
+                    <i class="fa-solid fa-key"></i> Changer de mot de passe
+                </button>
+            </div>
+
+            <p class="mt-12 text-[10px] text-gray-400 uppercase tracking-[4px]">Kadea Chat v1.0.0 — Encryption Active</p>
+        </div>
+    </main>
+
+    <!-- MODAL DE MODIFICATION DU PROFIL (Caché par défaut) -->
+    <div id="edit-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="modal-content card w-full max-w-md p-8 shadow-2xl scale-95 transition-transform">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold">Modifier mon profil</h3>
+                <button type="button" onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            
+            <form id="edit-profile-form" class="space-y-4">
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">Prénom</label>
+                    <input type="text" id="edit-firstname" required class="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">Nom</label>
+                    <input type="text" id="edit-lastname" required class="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">URL de la photo de profil</label>
+                    <input type="url" id="edit-avatar" placeholder="https://..." class="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+
+                <p id="edit-form-error" class="field-error"></p>
+                
+                <div class="flex gap-3 mt-8">
+                    <button type="button" onclick="closeEditModal()" class="flex-1 py-3 border border-gray-200 dark:border-gray-700 rounded-xl font-bold hover:bg-gray-50 dark:hover:bg-gray-800 transition">Annuler</button>
+                    <button type="submit" id="edit-submit-btn" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition shadow-lg shadow-indigo-200 dark:shadow-none">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE CHANGEMENT DE MOT DE PASSE (Caché par défaut) -->
+    <div id="password-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="modal-content card w-full max-w-md p-8 shadow-2xl scale-95 transition-transform">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold">Changer de mot de passe</h3>
+                <button type="button" onclick="closePasswordModal()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+
+            <!-- ÉTAPE 1 : envoi du code -->
+            <div id="password-step-1">
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
+                    Un code de vérification à 6 chiffres va être envoyé à ton adresse email : 
+                    <span id="password-step-1-email" class="font-semibold text-gray-800 dark:text-white">---</span>
+                </p>
+                <p id="password-step-1-error" class="field-error"></p>
+                <div class="flex gap-3 mt-4">
+                    <button type="button" onclick="closePasswordModal()" class="flex-1 py-3 border border-gray-200 dark:border-gray-700 rounded-xl font-bold hover:bg-gray-50 dark:hover:bg-gray-800 transition">Annuler</button>
+                    <button type="button" id="send-code-btn" onclick="sendResetCode()" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition shadow-lg shadow-indigo-200 dark:shadow-none">Envoyer le code</button>
+                </div>
+            </div>
+
+            <!-- ÉTAPE 2 : saisie du code + nouveau mot de passe -->
+            <form id="password-form" class="hidden space-y-4">
+                <p class="text-sm text-gray-500 dark:text-gray-400 -mt-2 mb-2">
+                    Code envoyé à <span id="password-step-2-email" class="font-semibold text-gray-800 dark:text-white">---</span>.
+                    <button type="button" onclick="sendResetCode(true)" class="text-indigo-600 hover:underline font-semibold">Renvoyer le code</button>
+                </p>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">Code de vérification</label>
+                    <input type="text" id="reset-code" required maxlength="6" inputmode="numeric" pattern="[0-9]{6}" placeholder="123456" class="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-800 focus:ring-2 focus:ring-indigo-500 outline-none text-center tracking-[0.5em] font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">Nouveau mot de passe</label>
+                    <input type="password" id="new-password" required minlength="8" autocomplete="new-password" class="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <p class="text-[10px] text-gray-400 mt-1">8 caractères minimum.</p>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">Confirmer le nouveau mot de passe</label>
+                    <input type="password" id="confirm-password" required autocomplete="new-password" class="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+
+                <p id="password-form-error" class="field-error"></p>
+
+                <div class="flex gap-3 mt-8">
+                    <button type="button" onclick="closePasswordModal()" class="flex-1 py-3 border border-gray-200 dark:border-gray-700 rounded-xl font-bold hover:bg-gray-50 dark:hover:bg-gray-800 transition">Annuler</button>
+                    <button type="submit" id="password-submit-btn" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition shadow-lg shadow-indigo-200 dark:shadow-none">Confirmer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- SCRIPTS JS -->
+    <script src="app2.js"></script>
+    <script src="app3.js"></script>
+</body>
+</html>

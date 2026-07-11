@@ -1,5 +1,5 @@
 const BASE_URL = "https://kadea-chat-api.onrender.com";
-const WORKSPACE_ID = "wksp_bb4079e2526dd5757deaf74e5e1055dc";
+const WORKSPACE_ID = "wksp_bb5ea72bf344dc70f7a78568029ba8d2";
 
 // On attend que le DOM soit chargé
 document.addEventListener("DOMContentLoaded", () => {

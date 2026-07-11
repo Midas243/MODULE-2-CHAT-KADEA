@@ -7,107 +7,122 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script>
-        tailwind.config = { darkMode: 'class' }
-        // Vérification immédiate du token pour éviter le flash de contenu
-        if (!localStorage.getItem('chat_token')) {
-            window.location.href = 'connexion.html';
+        tailwind.config = { 
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#0f172a',
+                        darkSidebar: '#1e293b'
+                    }
+                }
+            }
         }
+        
     </script>
     <style>
-        /* Scrollbar élégante */
-        ::-webkit-scrollbar { width: 5px; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
         .dark ::-webkit-scrollbar-thumb { background: #334155; }
+        
+        .message-in { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
     </style>
 </head>
-<body class="bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 h-screen flex flex-col md:flex-row overflow-hidden font-sans transition-colors duration-300">
+<body class="bg-slate-50 dark:bg-darkBg text-gray-900 dark:text-gray-100 h-screen flex flex-col md:flex-row overflow-hidden transition-colors duration-300">
 
-    <!-- BARRE DE NAVIGATION (Bas sur Mobile / Gauche sur Desktop) -->
-    <nav class="order-last md:order-first w-full h-16 md:w-20 md:h-full bg-white dark:bg-gray-900 border-t md:border-t-0 md:border-r border-gray-200 dark:border-gray-800 flex md:flex-col items-center justify-around md:justify-between py-4 md:py-8 z-50">
-        <div class="flex md:flex-col gap-6 md:gap-8 items-center">
-            <a href="index.html" class="text-indigo-600 dark:text-indigo-400 text-2xl"><i class="fa-solid fa-comment-dots"></i></a>
-            <a href="appels.html" class="text-gray-400 hover:text-indigo-500 transition"><i class="fa-solid fa-phone"></i></a>
-            <a href="contacts.html" class="text-gray-400 hover:text-indigo-500 transition"><i class="fa-regular fa-user"></i></a>
-            <a href="archives.html" class="text-gray-400 hover:text-indigo-500 transition"><i class="fa-solid fa-box-archive"></i></a>
+    <!-- NAVIGATION -->
+    <nav class="order-last md:order-first w-full h-16 md:w-20 md:h-full bg-white dark:bg-darkSidebar border-t md:border-r border-gray-200 dark:border-gray-800 flex md:flex-col items-center justify-around md:justify-between py-4 z-50">
+        <div class="flex md:flex-col gap-6 items-center">
+            <div class="hidden md:flex w-12 h-12 bg-indigo-600 rounded-2xl items-center justify-center mb-4 shadow-lg shadow-indigo-200">
+                <i class="fa-solid fa-comment-dots text-white text-xl"></i>
+            </div>
+            <a href="#" class="text-indigo-600 dark:text-indigo-400 text-xl"><i class="fa-solid fa-message"></i></a>
+            <a href="profil.html" class="text-gray-400 hover:text-indigo-500 transition text-xl"><i class="fa-solid fa-user-group"></i></a>
+            <a href="archive.html" class="text-gray-400 hover:text-indigo-500 transition text-xl"><i class="fa-solid fa-clock-rotate-left"></i></a>
         </div>
         <div class="flex md:flex-col gap-6 items-center">
-            <button id="theme-toggle" class="text-gray-400 hover:text-yellow-500 transition text-xl">
+            <button id="theme-toggle" class="w-10 h-10 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition text-gray-500 dark:text-gray-400">
                 <i id="theme-icon" class="fa-solid fa-moon"></i>
             </button>
-            <button onclick="logout()" class="text-red-400 hover:text-red-600 text-xl" title="Déconnexion">
-                <i class="fa-solid fa-right-from-bracket"></i>
+            <button onclick="logout()" class="text-red-400 hover:text-red-600 transition text-xl">
+                <i class="fa-solid fa-power-off"></i>
             </button>
         </div>
     </nav>
 
-    <!-- LISTE DES CONVERSATIONS (SIDEBAR) -->
-    <aside id="sidebar" class="w-full md:w-80 lg:w-96 h-full flex flex-col bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 transition-all duration-300">
-        <!-- Mon Profil -->
-        <div class="p-4 flex items-center justify-between border-b border-gray-100 dark:border-gray-800">
-            <div class="flex items-center gap-3">
-                <div class="relative">
-                    <img id="my-avatar" src="https://ui-avatars.com/api/?name=Me" class="w-10 h-10 rounded-full border border-gray-200 shadow-sm object-cover">
-                    <span class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-900 rounded-full"></span>
-                </div>
-                <div>
-                    <h2 id="my-name" class="font-bold text-sm truncate w-32">Chargement...</h2>
-                    <p class="text-[10px] text-green-500 font-bold uppercase tracking-wider">Active</p>
+    <!-- SIDEBAR : LISTE DES CONTACTS -->
+    <aside id="sidebar" class="w-full md:w-80 lg:w-96 h-full flex flex-col bg-white dark:bg-darkSidebar border-r border-gray-200 dark:border-gray-800 z-40">
+        <div class="p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-bold dark:text-white">Messages</h1>
+                <div class="flex gap-2">
+                    <img id="my-avatar" src="" class="w-8 h-8 rounded-full border-2 border-indigo-500 hidden">
                 </div>
             </div>
-            <button class="text-gray-400 hover:text-indigo-600"><i class="fa-regular fa-pen-to-square"></i></button>
-        </div>
-
-        <!-- Recherche -->
-        <div class="p-4">
-            <div class="relative bg-gray-100 dark:bg-gray-800 rounded-xl px-4 py-2 flex items-center">
-                <i class="fa-solid fa-magnifying-glass text-gray-400 text-xs mr-3"></i>
-                <input type="text" placeholder="Search conversations..." class="bg-transparent w-full text-sm outline-none placeholder-gray-500">
+            <div class="relative group">
+                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-500 transition"></i>
+                <input type="text" id="contact-search" placeholder="Rechercher un contact..." class="w-full bg-gray-100 dark:bg-gray-800 py-3 pl-12 pr-4 rounded-2xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all dark:text-white">
             </div>
         </div>
 
-        <!-- Conteneur des contacts -->
-        <div id="contacts-container" class="flex-1 overflow-y-auto">
-            <!-- Injecté par app2.js -->
-            <div class="p-8 text-center text-gray-400 italic text-sm">Chargement de vos discussions...</div>
+        <div id="contacts-container" class="flex-1 overflow-y-auto space-y-1 px-3 pb-20 md:pb-4">
+            <!-- Loader -->
+            <div class="flex flex-col items-center justify-center h-40 text-gray-400 gap-3">
+                <i class="fas fa-circle-notch animate-spin text-2xl"></i>
+                <span class="text-xs">Chargement des contacts...</span>
+            </div>
         </div>
     </aside>
 
-    <!-- ZONE DE CHAT -->
-    <main id="chat-window" class="hidden md:flex flex-1 flex-col bg-indigo-50/30 dark:bg-gray-950 relative h-full">
-        <!-- Header Chat -->
-        <div class="h-16 flex items-center justify-between px-6 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 z-10">
-            <div class="flex items-center gap-3">
-                <button onclick="backToList()" class="md:hidden text-gray-500 mr-2"><i class="fa-solid fa-arrow-left"></i></button>
-                <img id="active-chat-avatar" class="w-10 h-10 rounded-full hidden border border-gray-100 object-cover">
+    <!-- FENETRE DE CHAT -->
+    <main id="chat-window" class="hidden md:flex flex-1 flex-col bg-slate-50 dark:bg-darkBg relative h-full">
+        <!-- Header -->
+        <header class="h-20 flex items-center justify-between px-6 bg-white/80 dark:bg-darkSidebar/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 z-30">
+            <div class="flex items-center gap-4">
+                <button onclick="backToList()" class="md:hidden text-gray-500 hover:text-indigo-600">
+                    <i class="fa-solid fa-chevron-left text-xl"></i>
+                </button>
+                <div class="relative">
+                    <img id="active-chat-avatar" class="w-11 h-11 rounded-full object-cover border border-gray-200 dark:border-gray-700 hidden">
+                    <div id="online-indicator" class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-900 rounded-full hidden"></div>
+                </div>
                 <div>
-                    <h3 id="active-chat-name" class="font-bold text-sm">Sélectionnez une discussion</h3>
-                    <p id="active-chat-status" class="text-[10px] text-gray-400"></p>
+                    <h3 id="active-chat-name" class="font-bold text-gray-800 dark:text-white">Sélectionnez une discussion</h3>
+                    <p id="active-chat-status" class="text-xs text-gray-500 dark:text-gray-400"></p>
                 </div>
             </div>
-            <div class="flex gap-6 text-gray-400 text-lg">
-                <i class="fa-solid fa-video cursor-pointer hover:text-indigo-600 transition"></i>
-                <i class="fa-solid fa-phone cursor-pointer hover:text-indigo-600 transition"></i>
-                <i class="fa-solid fa-ellipsis-vertical cursor-pointer hover:text-indigo-600 transition"></i>
+            <div class="flex gap-4 md:gap-6 text-gray-400">
+                <button class="hover:text-indigo-500 transition"><i class="fa-solid fa-phone"></i></button>
+                <button class="hover:text-indigo-500 transition"><i class="fa-solid fa-video"></i></button>
+                <button class="hover:text-indigo-500 transition"><i class="fa-solid fa-circle-info"></i></button>
             </div>
-        </div>
+        </header>
 
         <!-- Zone des Messages -->
-        <div id="messages-container" class="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
-            <div class="flex h-full items-center justify-center flex-col text-gray-400">
-                <i class="fa-regular fa-comment-dots text-5xl mb-4 opacity-20"></i>
-                <p class="text-sm italic">Choisissez un contact pour commencer à discuter</p>
+        <div id="messages-container" class="flex-1 overflow-y-auto p-6 flex flex-col space-y-4">
+            <div class="flex h-full items-center justify-center flex-col text-gray-400 space-y-4 opacity-40">
+                <div class="w-24 h-24 bg-gray-200 dark:bg-gray-800 rounded-full flex items-center justify-center">
+                    <i class="fa-solid fa-comments text-4xl"></i>
+                </div>
+                <p class="text-sm font-medium italic">Vos messages apparaîtront ici</p>
             </div>
         </div>
 
         <!-- Formulaire d'envoi -->
-        <div id="input-area" class="p-4 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800">
+        <div id="input-area" class="p-4 bg-white dark:bg-darkSidebar border-t border-gray-200 dark:border-gray-800 hidden">
             <form id="chat-form" class="flex items-center gap-3 max-w-5xl mx-auto">
-                <button type="button" class="text-gray-400 hover:text-indigo-500 text-xl"><i class="fa-regular fa-circle-plus"></i></button>
+                <button type="button" class="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-indigo-500 transition">
+                    <i class="fa-solid fa-paperclip text-lg"></i>
+                </button>
                 <div class="flex-1 relative">
-                    <input type="text" id="message-input" placeholder="Type a message..." class="w-full bg-gray-100 dark:bg-gray-800 py-3 px-6 rounded-full text-sm outline-none border border-transparent focus:border-indigo-500 transition-all dark:text-white" autocomplete="off">
-                    <button type="button" class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-yellow-500"><i class="fa-regular fa-face-smile"></i></button>
+                    <input type="text" id="message-input" placeholder="Écrivez votre message..." 
+                        class="w-full bg-gray-100 dark:bg-gray-800 py-3 px-5 rounded-2xl text-sm outline-none border border-transparent focus:border-indigo-500/50 transition-all dark:text-white" autocomplete="off">
                 </div>
-                <button type="submit" class="w-12 h-12 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full flex items-center justify-center shadow-lg shadow-indigo-200 dark:shadow-none transition-transform active:scale-90">
+                <button type="submit" class="w-11 h-11 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl flex items-center justify-center shadow-lg shadow-indigo-200 dark:shadow-none transition-all active:scale-95">
                     <i class="fa-solid fa-paper-plane"></i>
                 </button>
             </form>
