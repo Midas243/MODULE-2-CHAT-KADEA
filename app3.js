@@ -91,22 +91,7 @@ let userData = null; // Stockage global des données utilisateur
             }
         }
 
-        // Helpers génériques pour boutons "loading"
-        function setButtonLoading(btn, isLoading, loadingText, defaultHtml) {
-            if (isLoading) {
-                btn.dataset.originalHtml = defaultHtml;
-                btn.disabled = true;
-                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${loadingText}`;
-            } else {
-                btn.disabled = false;
-                btn.innerHTML = btn.dataset.originalHtml || defaultHtml;
-            }
-        }
-
-        function showFormError(el, message) {
-            el.textContent = message;
-            el.style.display = message ? 'block' : 'none';
-        }
+        // setButtonLoading et showFormError sont fournis par config.js.
 
         // 3. LOGIQUE DE LA MODALE "MODIFIER LE PROFIL"
         function openEditModal() {
