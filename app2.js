@@ -1,9 +1,4 @@
 // --- CONFIGURATION ---
-// API_BASE_URL, WORKSPACE_KEY et les helpers (getToken, getUserIdFromToken,
-// extractArray, extractObject, getDisplayName, getAvatarUrl, escapeHtml,
-// setupTheme, logout, backToList) viennent désormais de config.js,
-// qui doit être chargé AVANT ce fichier.
-
 let activeConversationId = null;
 let activeConversationUser = null;
 let currentUser = null;
@@ -12,12 +7,10 @@ let contactsById = new Map();
 let allConversations = [];
 let lastMessagesJSON = "";
 let lastMessagesRaw = [];
-let replyingToMessage = null;   // { id, authorName, text } — message auquel on répond
-let currentView = "contacts";   // "contacts" | "conversations"
+let replyingToMessage = null;
+let currentView = "contacts"; 
 
 // --- INITIALISATION ---
-// getToken, getUserIdFromToken, extractArray, extractObject, getDisplayName,
-// getAvatarUrl et escapeHtml sont fournis par config.js.
 async function init() {
     console.log("App Init...");
     const token = getToken();
@@ -62,7 +55,11 @@ async function fetchContacts() {
         if (!response.ok) throw new Error(`Erreur HTTP: ${response.status}`);
 
         const result = await response.json();
+        
+        console.log("Réponse brute API (/users) :", result); 
+
         const users = extractArray(result);
+        console.log("Utilisateurs extraits par extractArray :", users); 
 
         allContacts = users.map(u => ({ ...u, _id: u._id || u.id }));
         const filteredContacts = allContacts.filter(u => u._id !== currentUser?._id);
@@ -100,11 +97,9 @@ function renderContacts(list) {
         </div>`).join('');
 }
 
-// Ouvre la fiche profil d'un utilisateur (à partir du cache local ou d'un fetch frais)
 async function openUserProfile(userId) {
     let user = contactsById.get(userId) || (userId === currentUser?._id ? currentUser : null);
 
-    // Si on ne l'a pas en cache, on retente un fetch général (ex: profil hors liste de contacts)
     if (!user) {
         try {
             const response = await fetch(`${API_BASE_URL}/users`, {
@@ -128,10 +123,7 @@ async function openUserProfile(userId) {
 function renderProfileModal(user) {
     const modal = document.getElementById('profile-modal');
     const content = document.getElementById('profile-modal-content');
-    if (!modal || !content) {
-        console.warn("Ajoutez un élément #profile-modal / #profile-modal-content dans le HTML.");
-        return;
-    }
+    if (!modal || !content) return;
 
     content.innerHTML = `
         <div class="flex flex-col items-center text-center p-6">
@@ -156,7 +148,6 @@ function closeUserProfile() {
 }
 
 function setupProfileModalHandler() {
-    // Clic sur un avatar (liste de contacts, liste de conversations, en-tête du chat) -> profil
     document.body.addEventListener('click', (e) => {
         const trigger = e.target.closest('.profile-trigger');
         if (trigger) {
@@ -239,7 +230,7 @@ function setupViewToggle() {
     const contactsContainer = document.getElementById('contacts-container');
     const conversationsContainer = document.getElementById('conversations-container');
 
-    if (!contactsBtn || !conversationsBtn) return; // toggle optionnel selon le HTML
+    if (!contactsBtn || !conversationsBtn) return; 
 
     contactsBtn.addEventListener('click', () => {
         currentView = "contacts";
@@ -259,7 +250,7 @@ function setupViewToggle() {
     });
 }
 
-// --- ENTAMER UNE CONVERSATION ---
+// Fonction startConversationWith modifiée
 async function startConversationWith(contactId) {
     const user = contactsById.get(contactId);
     if (!user) return;
@@ -278,6 +269,8 @@ async function startConversationWith(contactId) {
         if (existing) {
             openChat(existing._id || existing.id, user);
         } else {
+            console.log("Tentative de création avec le contact :", contactId);
+            
             const createRes = await fetch(`${API_BASE_URL}/conversations`, {
                 method: "POST",
                 headers: {
@@ -291,11 +284,25 @@ async function startConversationWith(contactId) {
                     participantIds: [currentUser._id, contactId]
                 })
             });
-            const newConv = extractObject(await createRes.json());
+            
+            const rawResponse = await createRes.json();
+            console.log("Réponse brute POST /conversations :", rawResponse); 
+            
+            let newConv = extractObject(rawResponse);
+            if (!newConv._id && !newConv.id) {
+                if (rawResponse.conversation) newConv = rawResponse.conversation;
+                else if (rawResponse.data && rawResponse.data.conversation) newConv = rawResponse.data.conversation;
+                else newConv = rawResponse; 
+            }
+            
             const newId = newConv._id || newConv.id;
 
-            if (newId) openChat(newId, user);
-            else alert("Erreur lors de la création de la discussion.");
+            if (newId) {
+                openChat(newId, user);
+            } else {
+                console.error("Échec de l'extraction de l'ID. Objet final :", newConv);
+                alert("Erreur lors de la création de la discussion. Vérifiez la console.");
+            }
         }
     } catch (e) {
         console.error("Erreur startConversation:", e);
@@ -326,12 +333,9 @@ function openChat(convId, user) {
 }
 
 // =====================================================
-// 3. SYSTEME DE MESSAGES (écrire / répondre / supprimer)
+// 3. SYSTEME DE MESSAGES
 // =====================================================
 
-// On encode le message en JSON quand il répond à un autre message,
-// pour que l'interlocuteur voie aussi la citation (le champ `content`
-// de l'API reste une simple chaîne de caractères).
 function encodeMessageContent(text, replyTo) {
     if (!replyTo) return text;
     return JSON.stringify({
@@ -344,19 +348,69 @@ function encodeMessageContent(text, replyTo) {
 }
 
 function decodeMessageContent(raw) {
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+        if (raw.__reply) {
+            return {
+                text: raw.text || "",
+                reply: { id: raw.replyToId, author: raw.replyAuthor, text: raw.replyText }
+            };
+        }
+        return { text: raw.text || raw.content || raw.message || raw.body || "", reply: null };
+    }
+
     if (typeof raw !== "string") return { text: "", reply: null };
-    if (raw.startsWith("{") && raw.includes("__reply")) {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith("{") && trimmed.includes("__reply")) {
         try {
-            const parsed = JSON.parse(raw);
+            const parsed = JSON.parse(trimmed);
             if (parsed.__reply) {
                 return {
                     text: parsed.text || "",
                     reply: { id: parsed.replyToId, author: parsed.replyAuthor, text: parsed.replyText }
                 };
             }
-        } catch (_) { /* pas un JSON de réponse valide, on retombe sur le texte brut */ }
+        } catch (_) {}
     }
     return { text: raw, reply: null };
+}
+
+function renderMessages(messages, forceScroll = true) {
+    const container = document.getElementById('messages-container');
+    if (!container) return;
+
+    const isAtBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 100;
+
+    container.innerHTML = messages.length === 0
+        ? `<div class="flex h-full items-center justify-center text-gray-400 italic text-xs">Aucun message.</div>`
+        : messages.map(msg => {
+            const senderId = msg.senderId || msg.sender || msg.authorId || msg.author;
+            const isMe = senderId === currentUser?._id;
+            const msgId = msg._id || msg.id || `temp-${Date.now()}`;
+            const { text, reply } = decodeMessageContent(msg.content ?? msg.message ?? msg.text ?? msg.body);
+
+            const replyBlock = reply ? `
+                <div class="mb-1 px-3 py-1.5 rounded-lg text-xs border-l-4 ${isMe ? 'border-indigo-300 bg-indigo-500/30 text-indigo-50' : 'border-indigo-400 bg-indigo-50 dark:bg-gray-700 text-gray-500 dark:text-gray-300'}">
+                    <span class="font-semibold">${escapeHtml(reply.author || 'Message')}</span> : ${escapeHtml((reply.text || '').slice(0, 80))}
+                </div>` : '';
+
+            return `
+                <div class="group flex ${isMe ? 'justify-end' : 'justify-start'} mb-4">
+                    <div class="max-w-[80%] relative message-in">
+                        <div class="p-3 px-4 rounded-2xl text-sm ${isMe ? 'bg-indigo-600 text-white rounded-tr-none' : 'bg-white dark:bg-gray-800 dark:text-white rounded-tl-none border border-gray-100 dark:border-gray-700 shadow-sm'}">
+                            ${replyBlock}
+                            <div class="whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(text)}</div>
+                        </div>
+                        <div class="absolute ${isMe ? '-left-16' : '-right-16'} top-1/2 -translate-y-1/2 flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                            <button data-reply-id="${msgId}" class="reply-btn p-2 text-indigo-400 hover:text-indigo-600" title="Répondre">
+                                <i class="fa-solid fa-reply text-xs"></i>
+                            </button>
+                            ${isMe ? `<button data-id="${msgId}" class="delete-btn p-2 text-red-400 hover:text-red-600" title="Supprimer"><i class="fa-solid fa-trash-can text-xs"></i></button>` : ''}
+                        </div>
+                    </div>
+                </div>`;
+        }).join('');
+
+    if (forceScroll || isAtBottom) container.scrollTop = container.scrollHeight;
 }
 
 async function fetchMessages(convId, forceScroll = true) {
@@ -375,43 +429,10 @@ async function fetchMessages(convId, forceScroll = true) {
         lastMessagesJSON = currentJSON;
         lastMessagesRaw = messages;
 
-        const isAtBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 100;
-
-        container.innerHTML = messages.length === 0
-            ? `<div class="flex h-full items-center justify-center text-gray-400 italic text-xs">Aucun message.</div>`
-            : messages.map(msg => {
-                const senderId = msg.senderId || msg.sender;
-                const isMe = senderId === currentUser?._id;
-                const msgId = msg._id || msg.id;
-                const { text, reply } = decodeMessageContent(msg.content);
-
-                const replyBlock = reply ? `
-                    <div class="mb-1 px-3 py-1.5 rounded-lg text-xs border-l-4 ${isMe ? 'border-indigo-300 bg-indigo-500/30 text-indigo-50' : 'border-indigo-400 bg-indigo-50 dark:bg-gray-700 text-gray-500 dark:text-gray-300'}">
-                        <span class="font-semibold">${escapeHtml(reply.author || 'Message')}</span> : ${escapeHtml((reply.text || '').slice(0, 80))}
-                    </div>` : '';
-
-                return `
-                    <div class="group flex ${isMe ? 'justify-end' : 'justify-start'} mb-4">
-                        <div class="max-w-[80%] relative message-in">
-                            <div class="p-3 px-4 rounded-2xl text-sm ${isMe ? 'bg-indigo-600 text-white rounded-tr-none' : 'bg-white dark:bg-gray-800 dark:text-white rounded-tl-none border border-gray-100 dark:border-gray-700 shadow-sm'}">
-                                ${replyBlock}
-                                ${escapeHtml(text)}
-                            </div>
-                            <div class="absolute ${isMe ? '-left-16' : '-right-16'} top-1/2 -translate-y-1/2 flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
-                                <button data-reply-id="${msgId}" class="reply-btn p-2 text-indigo-400 hover:text-indigo-600" title="Répondre">
-                                    <i class="fa-solid fa-reply text-xs"></i>
-                                </button>
-                                ${isMe ? `<button data-id="${msgId}" class="delete-btn p-2 text-red-400 hover:text-red-600" title="Supprimer"><i class="fa-solid fa-trash-can text-xs"></i></button>` : ''}
-                            </div>
-                        </div>
-                    </div>`;
-            }).join('');
-
-        if (forceScroll || isAtBottom) container.scrollTop = container.scrollHeight;
+        renderMessages(messages, forceScroll);
     } catch (e) { console.error("Erreur fetchMessages:", e); }
 }
 
-// --- ENVOYER ---
 const chatForm = document.getElementById('chat-form');
 chatForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -425,21 +446,30 @@ chatForm?.addEventListener('submit', async (e) => {
     replyingToMessage = null;
     hideReplyPreview();
 
+    const optimisticMessage = {
+        _id: `temp-${Date.now()}`,
+        senderId: currentUser?._id,
+        content: payloadContent
+    };
+    lastMessagesRaw = [...lastMessagesRaw, optimisticMessage];
+    renderMessages(lastMessagesRaw, true);
+
     try {
         await fetch(`${API_BASE_URL}/conversations/${activeConversationId}/messages`, {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": `Bearer ${getToken()}`, "x-api-key": WORKSPACE_KEY },
             body: JSON.stringify({ content: payloadContent })
         });
-        lastMessagesJSON = ""; // force le re-rendu même si le polling n'a pas encore tourné
-        fetchMessages(activeConversationId, true);
+        lastMessagesJSON = "";
+        setTimeout(() => fetchMessages(activeConversationId, true), 400);
     } catch (e) {
         console.error("Erreur envoi", e);
-        replyingToMessage = replySnapshot; // on restaure la réponse en cas d'échec
+        lastMessagesRaw = lastMessagesRaw.filter(msg => (msg._id || msg.id) !== optimisticMessage._id);
+        renderMessages(lastMessagesRaw, true);
+        replyingToMessage = replySnapshot; 
     }
 });
 
-// --- REPONDRE / SUPPRIMER ---
 function setupMessageActionsHandler() {
     document.getElementById('messages-container')?.addEventListener('click', async (e) => {
         const deleteBtn = e.target.closest('.delete-btn');
@@ -475,10 +505,8 @@ function setupMessageActionsHandler() {
 function showReplyPreview() {
     const bar = document.getElementById('reply-preview');
     const textEl = document.getElementById('reply-preview-text');
-    if (!bar || !textEl || !replyingToMessage) {
-        console.warn("Ajoutez un élément #reply-preview / #reply-preview-text dans le HTML.");
-        return;
-    }
+    if (!bar || !textEl || !replyingToMessage) return;
+    
     textEl.innerText = `${replyingToMessage.authorName} : ${replyingToMessage.text.slice(0, 100)}`;
     bar.classList.remove('hidden');
     document.getElementById('message-input')?.focus();
@@ -495,10 +523,9 @@ function setupReplyPreviewHandler() {
     });
 }
 
-// --- RECHERCHE ET NAVIGATION ---
 function setupContactClickHandler() {
     document.getElementById('contacts-container')?.addEventListener('click', (e) => {
-        if (e.target.closest('.profile-trigger')) return; // géré par setupProfileModalHandler
+        if (e.target.closest('.profile-trigger')) return; 
         const item = e.target.closest('[data-contact-id]');
         if (item) startConversationWith(item.dataset.contactId);
     });
@@ -511,7 +538,5 @@ function setupContactSearch() {
         renderContacts(filtered);
     });
 }
-
-// setupTheme, logout et backToList sont fournis par config.js.
 
 init();
